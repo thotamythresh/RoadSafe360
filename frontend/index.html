@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RoadSafe 360</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%233b82f6'/><text x='50' y='68' text-anchor='middle' font-size='56' fill='white'>R</text></svg>">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+  <link rel="stylesheet" href="/css/responsive.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
+</head>
+<body>
+  <aside class="sidebar" id="sidebar">
+    <div class="brand"><div class="brand-mark">R</div><div><strong>ROADSAFE</strong><span>360</span></div></div>
+    <button class="drawer-close" id="drawerClose" aria-label="Close navigation">&times;</button>
+    <nav id="navigation">
+      <button class="nav-item active" data-section="overview"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
+      <button class="nav-item" data-section="prediction"><i data-lucide="brain-circuit"></i><span>Accident Prediction</span></button>
+      <button class="nav-item" data-section="hotspots"><i data-lucide="map-pin"></i><span>Accident Hotspots</span></button>
+      <button class="nav-item" data-section="emergency"><i data-lucide="siren"></i><span>Emergency Assistance</span></button>
+      <button class="nav-item" data-section="analytics"><i data-lucide="chart-no-axes-combined"></i><span>Analytics</span></button>
+      <button class="nav-item" data-section="vibration-alerts"><i data-lucide="vibrate"></i><span>Severity-Based Vibration Alerts</span></button>
+    </nav>
+  </aside>
+  <div class="drawer-overlay" id="drawerOverlay"></div>
+
+  <main class="main-shell">
+    <header class="topbar">
+      <button class="menu-button" id="menuButton" aria-label="Open navigation"><i data-lucide="menu"></i></button>
+      <div><p class="eyebrow">Road Safety Intelligence</p><h1 id="pageTitle">Overview</h1></div>
+      <div class="health-pill" id="healthStatus"><span class="status-dot"></span><span>Checking API...</span></div>
+    </header>
+
+    <section class="page-section" id="overview">
+      <div class="hero-card">
+        <div><p class="eyebrow">Road safety tools</p><h2>Understand accident risk and get help when you need it.</h2><p>Predict accident severity, explore real accident records, review trends, and share your location or call emergency services.</p></div>
+        <div class="hero-badge"><i data-lucide="shield-check"></i><span>RoadSafe 360</span></div>
+      </div>
+      <div class="loading-state" id="dashboardLoading">Loading dashboard data...</div>
+      <div class="error-state" id="dashboardError" hidden></div>
+      <div class="metric-grid">
+        <article class="metric-card"><i data-lucide="database"></i><div><span>Historical records</span><strong id="totalRecords">Not available</strong></div></article>
+        <article class="metric-card"><i data-lucide="activity"></i><div><span>Severity distribution</span><strong id="severitySummary">Not available</strong></div></article>
+        <article class="metric-card"><i data-lucide="cloud-sun"></i><div><span>Weather insights</span><strong id="weatherSummary">Not available</strong></div></article>
+        <article class="metric-card"><i data-lucide="clock-3"></i><div><span>Year and state trends</span><strong id="timeSummary">Not available</strong></div></article>
+      </div>
+      <div class="quick-grid">
+        <button class="quick-card" data-go="prediction"><i data-lucide="brain-circuit"></i><span>Predict severity</span><small>Use the trained Random Forest model</small></button>
+        <button class="quick-card" data-go="hotspots"><i data-lucide="map-pin"></i><span>View hotspots</span><small>Explore historical locations</small></button>
+        <button class="quick-card" data-go="emergency"><i data-lucide="phone-call"></i><span>Emergency help</span><small>Share your location or call 112</small></button>
+      </div>
+    </section>
+
+    <section class="page-section" id="prediction">
+      <div class="section-heading"><div><p class="eyebrow">Machine learning</p><h2>Accident Severity Prediction</h2></div></div>
+      <div class="prediction-layout">
+        <form id="predictionForm" class="panel form-panel">
+          <div id="predictionFields"></div>
+          <div class="prediction-actions">
+            <button class="secondary-button" id="samplePrediction" type="button">Load another real sample</button>
+            <button class="primary-button" type="submit"><i data-lucide="sparkles"></i> Predict Severity</button>
+          </div>
+          <p id="predictionSampleStatus" class="prediction-form-note" role="status" aria-live="polite"></p>
+        </form>
+        <aside class="panel result-panel" id="predictionResult" aria-live="polite">
+          <div class="empty-result"><i data-lucide="scan-search"></i><h3>Ready to predict</h3><p>Complete the fields and submit to use the existing FastAPI model.</p></div>
+        </aside>
+      </div>
+    </section>
+
+    <section class="page-section" id="hotspots">
+      <div class="section-heading"><div><p class="eyebrow">Geographic intelligence</p><h2>Road Risk Analysis</h2></div></div>
+      <div class="filter-bar">
+        <label>Severity<select id="hotspotSeverity"><option value="">All severities</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+        <label>State<input id="hotspotState" placeholder="All states"></label>
+        <button class="secondary-button" id="loadHotspots">Load hotspots</button>
+      </div>
+      <div class="live-risk-panel panel">
+        <div>
+          <strong>Nearby high-risk alerts</strong>
+          <p>Use your current location to check for historical Severity 3 and 4 hotspots within 500 m. Location is checked only while alerts are enabled.</p>
+        </div>
+        <button class="secondary-button" id="liveRiskToggle" type="button">Enable nearby alerts</button>
+        <p id="liveRiskStatus" role="status" aria-live="polite">Nearby location alerts are off.</p>
+      </div>
+      <div class="error-state" id="hotspotStatus">Loading historical hotspot status...</div>
+      <div class="hotspot-layout"><div id="hotspotMap" class="map-panel"></div><aside class="panel hotspot-detail" id="hotspotDetail"><h3>Historical hotspot details</h3><p>Select a hotspot on the map or await backend historical location data.</p></aside></div>
+    </section>
+
+    <section class="page-section" id="emergency">
+      <div class="section-heading"><div><p class="eyebrow">Emergency assistance</p><h2>Ambulance Assistance</h2></div></div>
+      <div class="emergency-layout">
+        <aside class="panel sos-panel">
+          <button class="sos-button" id="sosButton" type="button" aria-label="SOS: get my current location"><i data-lucide="siren"></i><strong>SOS</strong></button>
+          <p>This tool can show and share your location. It does not dispatch or track an ambulance.</p>
+          <a class="call-button" href="tel:112"><i data-lucide="phone-call"></i> Call emergency services — 112</a>
+          <button class="primary-button" id="getLocation"><i data-lucide="crosshair"></i> Get My Location</button>
+          <div id="locationStatus" class="location-status" aria-live="polite">Location permission has not been requested.</div>
+          <button class="secondary-button" id="shareLocation" disabled><i data-lucide="share-2"></i> Share Location</button>
+        </aside>
+        <div class="panel emergency-map-panel"><div id="emergencyMap" class="map-panel"></div></div>
+      </div>
+    </section>
+
+    <section class="page-section" id="analytics">
+      <div class="section-heading"><div><p class="eyebrow">Historical evidence</p><h2>Analytics Dashboard</h2></div></div>
+      <div class="filter-bar">
+        <label>Severity<select id="filterSeverity"><option value="">All severities</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+        <label>State<input id="filterState" placeholder="All states"></label>
+        <label>Month<input id="filterMonth" type="number" min="1" max="12" placeholder="1-12"></label>
+        <label>Weather<input id="filterWeather" placeholder="All weather"></label>
+        <button class="secondary-button" id="applyAnalytics">Apply filters</button>
+      </div>
+      <div class="error-state" id="analyticsStatus">Loading analytics...</div>
+      <div class="chart-grid">
+        <article class="panel chart-card"><h3>Severity distribution</h3><canvas id="severityChart"></canvas></article>
+        <article class="panel chart-card"><h3>Accidents by year</h3><canvas id="yearChart"></canvas></article>
+        <article class="panel chart-card"><h3>Accidents by month</h3><canvas id="monthChart"></canvas></article>
+        <article class="panel chart-card"><h3>Accidents by hour</h3><canvas id="hourChart"></canvas></article>
+        <article class="panel chart-card"><h3>Accidents by day</h3><canvas id="dayChart"></canvas></article>
+        <article class="panel chart-card"><h3>Accidents by weather</h3><canvas id="weatherChart"></canvas></article>
+        <article class="panel chart-card"><h3>Accidents by state</h3><canvas id="stateChart"></canvas></article>
+        <article class="panel chart-card"><h3>Road-condition-related accidents</h3><canvas id="roadConditionsChart"></canvas></article>
+      </div>
+    </section>
+
+    <section class="page-section" id="vibration-alerts">
+      <div class="section-heading"><div><p class="eyebrow">Prediction feedback</p><h2>Severity-Based Vibration Alerts</h2></div></div>
+      <div class="vibration-grid">
+        <article class="panel vibration-settings">
+          <h3>Alert settings</h3>
+          <label class="vibration-toggle" for="vibrationEnabled">
+            <input id="vibrationEnabled" type="checkbox" checked>
+            <span>Enable vibration alerts</span>
+          </label>
+          <p id="vibrationSupport" class="vibration-status">Checking device support...</p>
+          <p class="vibration-note">To test: use a supported mobile browser over HTTPS or localhost, enable alerts, then submit a prediction that returns severity 3 (one pulse) or 4 (two short pulses). Severity 1 and 2 do not vibrate. Browser, device, operating-system, and user-gesture restrictions apply; desktop browsers and background tabs may not vibrate.</p>
+        </article>
+        <article class="panel vibration-result" aria-live="polite">
+          <p class="eyebrow">Latest model result</p>
+          <div id="vibrationSeverityIndicator" class="severity-indicator severity-none">--</div>
+          <h3 id="vibrationSeverityLabel">No prediction yet</h3>
+          <p id="vibrationAlertStatus">Make a prediction to see its severity alert status.</p>
+        </article>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/prediction.js"></script>
+  <script src="/js/analytics.js"></script>
+  <script src="/js/hotspots.js"></script>
+  <script src="/js/vibration-alerts.js?v=5"></script>
+  <script src="/js/live-risk-alerts.js"></script>
+  <script src="/js/emergency.js"></script>
+  <script src="/js/main.js?v=2"></script>
+</body>
+</html>
